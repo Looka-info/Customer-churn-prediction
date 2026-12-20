@@ -1,5 +1,8 @@
 # Customer Churn Prediction
 
+
+**Live site:** https://looka-info.github.io/Customer-churn-prediction/ — customers at risk, retention view, live model numbers.
+
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python)](https://www.python.org/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-1.4%2B-orange?logo=scikit-learn)](https://scikit-learn.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.32%2B-red?logo=streamlit)](https://streamlit.io/)

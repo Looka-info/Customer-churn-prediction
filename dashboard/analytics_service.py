@@ -144,6 +144,11 @@ def execute_readonly_query(sql_query: str) -> pd.DataFrame:
             "Run 'python train.py' to initialize and populate it."
         )
 
+    # Only catalog queries may run; arbitrary SQL is refused.
+    allowed = {q["sql"].strip() for q in ANALYTICAL_QUERIES}
+    if sql_query.strip() not in allowed:
+        raise ValueError("Only catalog analytical queries are allowed.")
+
     # Use read-only URI mode to prevent any modification
     uri_path = f"file:{db_path.resolve().as_posix()}?mode=ro"
     with sqlite3.connect(uri_path, uri=True) as conn:

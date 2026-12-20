@@ -48,12 +48,19 @@ def download_dataset_if_missing(
     url: str = OFFICIAL_TELCO_URL,
 ) -> Path:
     """Download the official IBM Telco Customer Churn dataset if not present."""
+    if not url.lower().startswith("https://"):
+        raise ValueError("Dataset URL must use HTTPS.")
     dest_path.parent.mkdir(parents=True, exist_ok=True)
     if not dest_path.exists():
         logger.info("Dataset not found at %s. Downloading from %s...", dest_path, url)
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=30) as resp, open(dest_path, "wb") as f:
-            f.write(resp.read())
+        part_path = dest_path.with_suffix(dest_path.suffix + ".part")
+        with urllib.request.urlopen(req, timeout=30) as resp, open(part_path, "wb") as f:
+            data = resp.read(50 * 1024 * 1024 + 1)
+            if len(data) > 50 * 1024 * 1024:
+                raise ValueError("Dataset download exceeds the 50 MB limit.")
+            f.write(data)
+        part_path.replace(dest_path)
         logger.info("Successfully downloaded raw dataset to %s", dest_path)
     return dest_path
 
