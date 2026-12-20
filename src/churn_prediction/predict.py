@@ -73,6 +73,8 @@ class ChurnPredictor:
         Safely removes customerID and Churn if present in the payload.
         Converts TotalCharges safely and coerces numeric types.
         """
+        if data.empty:
+            raise ValueError('Input payload is empty.')
         df = data.copy()
 
         # Drop identifier and target if accidentally provided in payload
@@ -94,6 +96,11 @@ class ChurnPredictor:
                 tenure_zero = (df["tenure"] == 0) & (df["TotalCharges"].isna())
                 df.loc[tenure_zero, "TotalCharges"] = 0.0
 
+        bad = df[NUMERIC_COLUMNS].isna() | ~np.isfinite(df[NUMERIC_COLUMNS].astype(float))
+        if bad.any().any():
+            raise ValueError(f'Numeric features contain missing or non-finite values: {sorted(bad.columns[bad.any()])}')
+        if (df[NUMERIC_COLUMNS] < 0).any().any():
+            raise ValueError('Numeric features must not be negative.')
         return df[REQUIRED_FEATURES]
 
     def predict(
@@ -116,6 +123,8 @@ class ChurnPredictor:
             raise RuntimeError("Pipeline is not loaded.")
 
         decision_threshold = threshold if threshold is not None else self.config.default_threshold
+        if not 0.0 <= decision_threshold <= 1.0:
+            raise ValueError(f'threshold must be within [0, 1], got {decision_threshold}')
 
         # Format input into DataFrame
         if isinstance(input_data, dict):
@@ -130,7 +139,10 @@ class ChurnPredictor:
         validated_df = self.validate_input(df)
 
         # Predict probability of churn (positive class = 1)
-        probabilities = self.pipeline.predict_proba(validated_df)[:, 1]
+        classes = list(self.pipeline.classes_)
+        if 1 not in classes:
+            raise RuntimeError(f'Pipeline classes {classes} do not contain positive class 1.')
+        probabilities = self.pipeline.predict_proba(validated_df)[:, classes.index(1)]
         predictions = (probabilities >= decision_threshold).astype(int)
 
         # Assign operational risk tiers
