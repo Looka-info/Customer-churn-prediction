@@ -27,6 +27,13 @@ from dashboard.analytics_service import (
     is_database_available,
 )
 
+ROOT = Path(__file__).resolve().parents[1]
+needs_artifacts = pytest.mark.skipif(
+    not (ROOT / "models" / "best_model.joblib").exists()
+    or not (ROOT / "data" / "churn_analysis.db").exists(),
+    reason="trained model and database artifacts are not in the repo; run python train.py first",
+)
+
 
 def test_artifacts_status_check():
     """Verify that artifact status checking inspects all critical pipeline assets."""
@@ -46,6 +53,7 @@ def test_artifacts_status_check():
         assert "remediation" in status[key]
 
 
+@needs_artifacts
 def test_dataset_summary_computation():
     """Verify that dataset summary statistics compute correctly from the verified data."""
     summary = get_dataset_summary()
@@ -73,6 +81,7 @@ def test_model_comparison_report_loader():
     assert "CV_PR_AUC_Mean" in df.columns
 
 
+@needs_artifacts
 def test_best_model_summary_extraction():
     """Verify that best model summary correctly identifies Random Forest and extracts metrics."""
     summary = get_best_model_summary()
@@ -94,6 +103,7 @@ def test_customer_presets_schema_completeness():
             assert feat in payload, f"Preset '{name}' is missing required feature: '{feat}'"
 
 
+@needs_artifacts
 def test_customer_prediction_via_service():
     """Verify that run_customer_prediction returns valid probability and risk tier."""
     presets = get_customer_presets()
@@ -110,6 +120,7 @@ def test_customer_prediction_via_service():
     assert len(result["recommended_action"]) > 0
 
 
+@needs_artifacts
 def test_customer_prediction_excludes_id_and_churn():
     """Verify that passing customerID or target Churn does not contaminate prediction."""
     presets = get_customer_presets()
@@ -123,6 +134,7 @@ def test_customer_prediction_excludes_id_and_churn():
     assert result["predicted_churn"] == 0
 
 
+@needs_artifacts
 def test_customer_prediction_rejects_missing_features():
     """Verify that omitting required features raises ValueError."""
     invalid_payload = {"gender": "Female", "tenure": 12}
@@ -130,11 +142,13 @@ def test_customer_prediction_rejects_missing_features():
         run_customer_prediction(invalid_payload)
 
 
+@needs_artifacts
 def test_database_availability():
     """Verify that SQLite database availability is correctly detected."""
     assert is_database_available() is True
 
 
+@needs_artifacts
 def test_sql_readonly_execution_safety():
     """Verify that analytical queries execute and database is strictly read-only."""
     query = "SELECT COUNT(*) AS cnt FROM telco_churn;"
@@ -148,6 +162,7 @@ def test_sql_readonly_execution_safety():
         execute_readonly_query(write_query)
 
 
+@needs_artifacts
 def test_all_catalog_queries_execute():
     """Verify that every query in the analytical catalog runs cleanly."""
     for q in ANALYTICAL_QUERIES:
