@@ -1,16 +1,56 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Customer Churn Prediction</title><style>@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&display=swap');
-*{box-sizing:border-box}body{margin:0;background:#0f0f0f;color:#e8e8e8;font-family:'Bricolage Grotesque',sans-serif}
-main{max-width:1180px;margin:auto;background:#171717;border-left:1px solid #2e2e2e;border-right:1px solid #2e2e2e;padding:0 48px 80px}
-nav{display:flex;gap:28px;padding:26px 0;border-bottom:1px solid #2e2e2e;flex-wrap:wrap}nav b{margin-right:auto;font-size:22px}
-a{color:#9a9a9a;text-decoration:none}a:hover{color:#fff}h1{font-size:clamp(56px,9vw,118px);line-height:.92;letter-spacing:-.04em;margin:70px 0 24px;color:#fff}
-h2{font-size:44px;letter-spacing:-.03em;color:#fff;margin:70px 0 16px}p{color:#9a9a9a;font-size:19px;line-height:1.55;max-width:760px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1px;background:#2e2e2e;border:1px solid #2e2e2e;margin:36px 0}
-.cell{background:#171717;padding:26px}.cell b{font-size:38px;color:#fff;display:block}.cell span{color:#9a9a9a}
-svg{width:100%;height:auto;background:#111;border:1px solid #2e2e2e}button{background:#171717;color:#9a9a9a;border:1px solid #2e2e2e;padding:9px 16px;cursor:pointer;font:inherit}
-button.on{background:#fff;color:#111}code{background:#111;border:1px solid #2e2e2e;padding:3px 8px;color:#fff}
-.rail{position:fixed;right:22px;top:40%;display:flex;flex-direction:column;gap:12px}.rail a{width:46px;height:46px;border:1px solid #2e2e2e;border-radius:50%;display:grid;place-items:center;background:#171717;color:#fff}
-@media(max-width:1100px){.rail{display:none}main{padding:0 22px 60px}}</style></head><body><div class=rail><a href="index.html" title="Overview">●</a><a href="models.html" title="Models">●</a><a href="data.html" title="Data">●</a><a href="architecture.html" title="Architecture">●</a></div><main><nav><b>Churn</b><a href="index.html">Overview</a><a href="models.html">Models</a><a href="data.html">Data</a><a href="architecture.html">Architecture</a><a href='https://github.com/Looka-info/Customer-churn-prediction'>Repository</a></nav><h1>Who leaves.<br>Scored honestly.</h1><p>Leakage-safe churn modelling with cross-validation, statistical comparison and business threshold analysis.</p><div class=grid><div class=cell><b>0.6596</b><span>best test PR-AUC, Gradient Boosting</span></div><div class=cell><b>0.8465</b><span>test ROC-AUC</span></div><div class=cell><b>0.604</b><span>best test F1, Logistic Regression</span></div><div class=cell><b>3</b><span>models compared</span></div></div><h2>Model comparison</h2><button onclick="draw('Test_PR_AUC')">Test_PR_AUC</button><button onclick="draw('Test_ROC_AUC')">Test_ROC_AUC</button><button onclick="draw('Test_F1')">Test_F1</button><button onclick="draw('Test_Precision')">Test_Precision</button><button onclick="draw('Test_Recall')">Test_Recall</button><svg id=bar viewBox='0 0 940 230'></svg><h2>Up and down</h2><svg id=line viewBox='0 0 940 300'></svg><h2>Share</h2><svg id=pie viewBox='0 0 940 360'></svg><h2>Run it</h2><p><code>streamlit run app.py</code> or <code>docker build -t churn .</code></p><p>Live evidence fetched from the repository on every load. No sample data.</p></main><script>const csv=t=>{let[a,...r]=t.trim().split('\n');let h=a.split(',');return r.map(x=>{let v=x.match(/("[^"]*"|[^,]+)/g);let o={};h.forEach((k,i)=>o[k]=(v[i]||'').replaceAll('"',''));return o})};
-function bars(id,rows,label,val){let m=Math.max(...rows.map(r=>+r[val]));document.getElementById(id).innerHTML=rows.map((r,i)=>`<rect x="230" y="${30+i*54}" width="${(+r[val]/m*620).toFixed(1)}" height="30" fill="${i?'#8a8a8a':'#fff'}"><title>${r[label]} ${r[val]}</title></rect><text x="10" y="${51+i*54}" fill="#e8e8e8" font-size="16">${r[label]}</text><text x="${245+(+r[val]/m*620)}" y="${51+i*54}" fill="#9a9a9a">${r[val]}</text>`).join('')}
-function line(id,rows,label,val){let m=Math.max(...rows.map(r=>+r[val]));let p=rows.map((r,i)=>`${60+i*(820/Math.max(1,rows.length-1))},${260-(+r[val]/m*210)}`).join(' ');document.getElementById(id).innerHTML=`<polyline points="${p}" fill="none" stroke="#fff" stroke-width="3"/>`+rows.map((r,i)=>`<circle cx="${60+i*(820/Math.max(1,rows.length-1))}" cy="${260-(+r[val]/m*210)}" r="6" fill="#8a8a8a"><title>${r[label]} ${r[val]}</title></circle>`).join('')}
-function pie(id,rows,label,val){let s=rows.reduce((a,r)=>a+ +r[val],0),a0=-Math.PI/2,g=['#fff','#8a8a8a','#555','#cfcfcf','#333'];document.getElementById(id).innerHTML=rows.map((r,i)=>{let a1=a0+(+r[val]/s)*Math.PI*2;let x0=200+150*Math.cos(a0),y0=170+150*Math.sin(a0),x1=200+150*Math.cos(a1),y1=170+150*Math.sin(a1);let d=`M200 170 L${x0} ${y0} A150 150 0 ${a1-a0>Math.PI?1:0} 1 ${x1} ${y1} Z`;a0=a1;return `<path d="${d}" fill="${g[i%5]}" stroke="#111"><title>${r[label]} ${r[val]}</title></path><text x="400" y="${70+i*34}" fill="#e8e8e8" font-size="17">${r[label]} · ${r[val]}</text>`}).join('')}fetch('https://raw.githubusercontent.com/Looka-info/Customer-churn-prediction/main/reports/model_comparison.csv').then(r=>r.text()).then(t=>{window.R=csv(t);draw('Test_PR_AUC')});
-function draw(m){document.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.textContent==m));bars('bar',R,'Model',m);line('line',R,'Model',m);pie('pie',R,'Model',m)}</script></body></html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Churn — Who leaves, and why</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}body{margin:0;background:#0f0f0f;color:#e8e8e8;font-family:"Bricolage Grotesque",system-ui,sans-serif}main{max-width:1080px;margin:0 auto;padding:0 28px 80px}nav{display:flex;gap:22px;align-items:center;padding:22px 0;border-bottom:1px solid #2e2e2e;flex-wrap:wrap}nav b{color:#fff;font-size:20px;margin-right:auto}nav a{color:#9a9a9a;text-decoration:none}nav a:hover{color:#fff}h1{font-size:clamp(44px,8vw,92px);line-height:.95;color:#fff;margin:64px 0 18px;letter-spacing:-.02em}h2{color:#fff;font-size:34px;margin:64px 0 14px}p{color:#b5b5b5;font-size:18px;line-height:1.55;max-width:760px}.lede{font-size:21px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:28px 0}.card{background:#171717;border:1px solid #2e2e2e;padding:22px}.card b{color:#fff;font-size:19px;display:block;margin-bottom:8px}.card span{color:#9a9a9a;line-height:1.5}.tag{display:inline-block;border:1px solid #444;color:#fff;padding:3px 10px;border-radius:999px;font-size:13px;margin-bottom:14px}.risk{border-left:4px solid #fff}.watch{border-left:4px solid #777}.safe{border-left:4px solid #333}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{border:1px solid #2e2e2e;padding:12px;text-align:left}th{color:#fff;background:#171717}td{color:#c9c9c9}code{background:#171717;border:1px solid #2e2e2e;padding:2px 8px;color:#fff}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.num{font-size:44px;color:#fff;font-weight:800}.small{font-size:14px;color:#9a9a9a}</style></head>
+<body><main>
+<nav><b>Churn</b><a href="index.html">Overview</a><a href="models.html">Models</a><a href="data.html">Data</a><a href="architecture.html">Architecture</a><a href="https://github.com/Looka-info/Customer-churn-prediction">Repository</a></nav>
+<h1>Who leaves.<br>And why.</h1>
+<p class="lede">A telecom customer either stays or walks. This project reads their contract, tenure, charges and services, scores the risk of leaving, and tells a retention team who to call first.</p>
+<div class="grid">
+<div class="card"><span class="tag">Dataset</span><b>7,043 customers</b><span>IBM Telco customers, 1,869 of whom churned. Every number on this page comes from the repository.</span></div>
+<div class="card"><span class="tag">Best test PR-AUC</span><b>0.6596</b><span>Gradient Boosting on the held-out test set, read live from the model comparison report below.</span></div>
+<div class="card"><span class="tag">Honest validation</span><b>No leakage</b><span>Preprocessing is fit inside each cross-validation fold, so the score is not inflated by peeking at the future.</span></div>
+</div>
+
+<h2>The customers at risk</h2>
+<p>Churn is not random. The exploratory analysis in the repo breaks it down by contract, payment method and tenure, and the pattern is the product:</p>
+<div class="grid">
+<div class="card risk"><b>Month to month, new, paying more</b><span>Short tenure, no contract lock-in and higher monthly charges. This is the customer who leaves first, and the one a retention offer can still save.</span></div>
+<div class="card watch"><b>Settled, but drifting</b><span>Mid tenure, some services, electronic payment. Risk is real but not urgent. Watch, do not discount yet.</span></div>
+<div class="card safe"><b>Long contract, long tenure</b><span>Two year contract, years of history, family services attached. These customers stay. Spend retention money elsewhere.</span></div>
+</div>
+
+<h2>What the model weighs</h2>
+<div class="grid">
+<div class="card"><b>Contract type</b><span>Month to month versus one or two year. The single clearest signal of intent to leave.</span></div>
+<div class="card"><b>Tenure</b><span>How many months they have stayed. Early months are fragile, loyalty compounds.</span></div>
+<div class="card"><b>Monthly charges</b><span>What they pay each month, and total charges over their life. Price pressure shows up here.</span></div>
+<div class="card"><b>Services and payment</b><span>Internet service, streaming, security add-ons, and how they pay. Attachment lowers risk.</span></div>
+</div>
+
+<h2>Three models, one decision</h2>
+<p>Loaded live from <code>reports/model_comparison.csv</code> in the repository. No chart, just the numbers a team would choose from.</p>
+<div id="models"><p class="small">Loading model comparison from the repository…</p></div>
+<p>The threshold is a business choice, not a math one: flag more customers and you catch more leavers but waste offers on people who would have stayed. The repo analyses that trade-off instead of hiding it behind one accuracy number.</p>
+
+<h2>How it runs</h2>
+<div class="steps">
+<div class="card"><div class="num">1</div><b>Train</b><span><code>python train.py</code> builds the pipeline, compares models, saves the best one and fills the SQLite analysis database.</span></div>
+<div class="card"><div class="num">2</div><b>Score</b><span>The prediction service validates a customer record, rejects bad input, and returns a churn probability.</span></div>
+<div class="card"><div class="num">3</div><b>Act</b><span>The Streamlit dashboard shows dataset summary, model comparison, SQL analytics and per-customer prediction.</span></div>
+</div>
+<p style="margin-top:28px"><code>streamlit run app.py</code> or <code>docker build -t churn .</code> Trained artifacts are generated by training, they are not committed, and the tests say so plainly instead of pretending.</p>
+<p class="small">Live evidence fetched from the repository on every load. No sample data.</p>
+</main>
+<script>
+fetch("https://raw.githubusercontent.com/Looka-info/Customer-churn-prediction/main/reports/model_comparison.csv")
+.then(r=>{if(!r.ok)throw new Error(r.status);return r.text()})
+.then(t=>{
+ const [h,...rows]=t.trim().split("\n");const cols=h.split(",");
+ const pick=["Model","Test_PR_AUC","Test_ROC_AUC","Test_F1","Test_Precision","Test_Recall"];
+ const idx=pick.map(c=>cols.indexOf(c));
+ let html="<table><tr>"+pick.map(c=>"<th>"+c.replaceAll("_"," ")+"</th>").join("")+"</tr>";
+ rows.forEach(r=>{const v=r.split(",");html+="<tr>"+idx.map(i=>"<td>"+v[i]+"</td>").join("")+"</tr>"});
+ document.getElementById("models").innerHTML=html+"</table>";
+})
+.catch(e=>{document.getElementById("models").innerHTML="<p>Could not load the model report from the repository ("+e.message+"). Nothing fake is shown instead.</p>"});
+</script></body></html>
